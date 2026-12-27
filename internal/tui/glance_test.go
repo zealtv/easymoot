@@ -358,7 +358,7 @@ func TestOnTheMapThePollReadsPresence(t *testing.T) {
 	for _, p := range msg.people {
 		got = append(got, fmt.Sprintf("%s %v %v", p.Name, p.listening(), p.current))
 	}
-	if want := "atlas false false,beta true true,gamma true false"; strings.Join(got, ",") != want {
+	if want := "beta true true,gamma true false,atlas false false"; strings.Join(got, ",") != want {
 		t.Fatalf("people = %q, want %q", strings.Join(got, ","), want)
 	}
 }

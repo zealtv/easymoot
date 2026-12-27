@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.2 (2026-12-27)
+
+- In the sidebar, the participants with a watch (`●`, or `◐` when paused) come above the
+  ones without, by name within each group. The selection stays on its participant when a
+  row moves.
+
 ## v0.4.1 (2026-11-28)
 
 - Inside tmux, `@tw-idle` replaces `@tw-next`: it carries the same count of unread posts

@@ -49,7 +49,7 @@ func somePeople(n int) []person {
 }
 
 // TestParticipantsFromTheWalk reads a synthetic tree: the opened folder and two
-// siblings, named by their files and not by $MOOT_NAME, sorted by name, listed in the
+// siblings, named by their files and not by $MOOT_NAME, the watching one first, listed in the
 // sidebar under a divider below the rooms, with the selected one's strip in the right
 // pane. Presence is read only while the divider is in the sidebar's window or a
 // participant is selected.
@@ -70,7 +70,7 @@ func TestParticipantsFromTheWalk(t *testing.T) {
 	for _, p := range m.people {
 		got = append(got, fmt.Sprintf("%s|%s|%s|%s", p.label(), mark(p.Watch), p.Status, p.age))
 	}
-	want := []string{"atlas (you)|○|building the participants view|1h", "beta|●|reviewing, no stamp|", "gee|○||"}
+	want := []string{"beta|●|reviewing, no stamp|", "atlas (you)|○|building the participants view|1h", "gee|○||"}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("rows:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
@@ -78,15 +78,33 @@ func TestParticipantsFromTheWalk(t *testing.T) {
 	for _, line := range lines(ansi.Strip(m.View()))[1:10] {
 		side = append(side, strings.TrimSpace(strings.TrimRight(ansi.Truncate(line, m.layout().side.w, ""), "━─")))
 	}
-	if want := "━━ Rooms 2,atlas,❯ dev,beta,dev,── Participants 3,○ atlas (you),● beta,○ gee"; strings.Join(side, ",") != want {
+	if want := "━━ Rooms 2,atlas,❯ dev,beta,dev,── Participants 3,● beta,○ atlas (you),○ gee"; strings.Join(side, ",") != want {
 		t.Fatalf("sidebar:\n%s\nwant %s", strings.Join(side, "\n"), want)
 	}
 
-	// ↓↓ crosses the divider: the strip replaces the posts, the header counts people.
+	// ↓↓ crosses the divider, to the watching participant first.
+	names := func(m Model) string {
+		var out []string
+		for _, c := range m.commands() {
+			out = append(out, c.name)
+		}
+		return strings.Join(out, ",")
+	}
 	m = settle(m, key(tea.KeyDown))
 	m, cmd := feed(m, key(tea.KeyDown))
+	if p, _ := m.selectedPerson(); !m.onPerson || p.Name != "beta" || cmd != nil {
+		t.Fatalf("↓ from dev: on a person %v, %q, cmd %v", m.onPerson, p.Name, cmd != nil)
+	}
+	if got := names(m); got != "DM beta,Refresh,Quit" {
+		t.Fatalf("commands on beta = %s", got)
+	}
+	if v := ansi.Strip(m.View()); !strings.Contains(v, "● beta · ") || !strings.Contains(v, "reviewing, no stamp") {
+		t.Fatalf("beta's strip:\n%s", v)
+	}
+	// The next is the opened folder: the strip replaces the posts, the header counts people.
+	m, cmd = feed(m, key(tea.KeyDown))
 	if !m.onPerson || m.person != f.folder || cmd != nil {
-		t.Fatalf("↓ from dev: on a person %v, %q, cmd %v", m.onPerson, m.person, cmd != nil)
+		t.Fatalf("↓ from beta: on a person %v, %q, cmd %v", m.onPerson, m.person, cmd != nil)
 	}
 	v := ansi.Strip(m.View())
 	for _, s := range []string{"3 participants · 1 watching", "○ atlas (you) · said 1h ago", "building the participants view", "❯ ○ atlas (you)"} {
@@ -97,22 +115,8 @@ func TestParticipantsFromTheWalk(t *testing.T) {
 	if strings.Contains(v, "1 post") || strings.Contains(v, "❯ dev") {
 		t.Fatalf("the room still shows as selected:\n%s", v)
 	}
-	names := func(m Model) string {
-		var out []string
-		for _, c := range m.commands() {
-			out = append(out, c.name)
-		}
-		return strings.Join(out, ",")
-	}
 	if got := names(m); got != "Refresh,Quit" {
 		t.Fatalf("commands on (you) = %s", got)
-	}
-	m, _ = feed(m, key(tea.KeyDown))
-	if got := names(m); got != "DM beta,Refresh,Quit" {
-		t.Fatalf("commands on beta = %s", got)
-	}
-	if v := ansi.Strip(m.View()); !strings.Contains(v, "● beta · ") || !strings.Contains(v, "reviewing, no stamp") {
-		t.Fatalf("beta's strip:\n%s", v)
 	}
 	// Back up to the room: its posts at once, from the poll that went on reading it.
 	m, cmd = feed(m, key(tea.KeyUp), key(tea.KeyUp))
@@ -318,5 +322,44 @@ func TestPeopleAreSortedByNameNotWalkOrder(t *testing.T) {
 	}
 	if want := "Zed,alpha,mid (you),zulu"; strings.Join(got, ",") != want {
 		t.Fatalf("people: %s, want %s", strings.Join(got, ","), want)
+	}
+}
+
+// peopleOf puts the participants with a live watch, paused or not, above the rest, by
+// name within each group; a stale watching file doesn't count. When a watch starts, its
+// row moves up and the selection stays on the participant it was on.
+func TestWatchingPeopleComeFirst(t *testing.T) {
+	f := newFixture(t, "opened")
+	live := "pid=" + strconv.Itoa(os.Getpid()) + "\n"
+	folders := []string{f.folder}
+	for _, name := range []string{"alpha", "bravo", "yankee", "zulu"} {
+		f.mkdir("../" + name + "/.moot/rooms")
+		folders = append(folders, filepath.Join(filepath.Dir(f.folder), name))
+	}
+	f.write("../alpha/.moot/watching", "no pid here\n")
+	f.write("../yankee/.moot/watching", live)
+	f.write("../yankee/.moot/watch.paused", "")
+	f.write("../zulu/.moot/watching", live)
+	order := func(rows []person) string {
+		var got []string
+		for _, p := range rows {
+			got = append(got, mark(p.Watch)+p.label())
+		}
+		return strings.Join(got, ",")
+	}
+	rows := peopleOf(folders, time.Now())
+	if got, want := order(rows), "◐yankee,●zulu,○alpha,○bravo,○opened (you)"; got != want {
+		t.Fatalf("people: %s, want %s", got, want)
+	}
+
+	m := Model{}.withPeople(rows)
+	m.person = folders[2] // bravo
+	f.write("../bravo/.moot/watching", live)
+	m = m.withPeople(peopleOf(folders, time.Now()))
+	if got, want := order(m.people), "●bravo,◐yankee,●zulu,○alpha,○opened (you)"; got != want {
+		t.Fatalf("after bravo's watch started: %s, want %s", got, want)
+	}
+	if p, ok := m.selectedPerson(); !ok || p.Name != "bravo" {
+		t.Fatalf("the selection moved to %q", p.Name)
 	}
 }

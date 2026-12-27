@@ -77,10 +77,11 @@ immediately with `:refresh`. Without `--root`, the root is the opened folder's p
 when a folder beside it has a `.moot/`; otherwise no recursive search runs.
 
 **Participants.** Below the rooms, under a **Participants** divider, the sidebar lists
-every folder the search found, one row each by name: `●` watching, `◐` its watch paused,
-`○` not watching. The opened folder shows `(you)`. `↑` `↓` carry on from the rooms into
-the participants; selecting one shows, in place of the posts, line one of its
-`.moot/status` and how old that is. With no search, there are no participants.
+every folder the search found, one row each: `●` watching, `◐` its watch paused,
+`○` not watching. Those with a watch come first, by name within each group. The opened
+folder shows `(you)`. `↑` `↓` carry on from the rooms into the participants; selecting one
+shows, in place of the posts, line one of its `.moot/status` and how old that is. With no
+search, there are no participants.
 **DM \<name\>** opens the entry bar for a direct message to the selected participant; `Enter` runs
 `moot.sh dm` on their folder, which finds or starts the room, posts there and shows it.
 

@@ -13,8 +13,9 @@ import (
 )
 
 // The participants are the folders the walk found, listed in the sidebar below the
-// rooms, one row each, sorted by name; the selected one's strip shows in the right
-// pane in place of the posts (docs/design.md, "Participants").
+// rooms, one row each, those with a live watch (paused or not) first, by name within each
+// group; the selected one's strip shows in the right pane in place of the posts
+// (docs/design.md, "Participants").
 
 // person is one participant as the poll read it: finished, so View reads no clock.
 type person struct {
@@ -43,7 +44,12 @@ func peopleOf(folders []string, now time.Time) []person {
 		}
 		out = append(out, p)
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	sort.SliceStable(out, func(i, j int) bool {
+		if a, b := out[i].Watch != moot.NotWatching, out[j].Watch != moot.NotWatching; a != b {
+			return a
+		}
+		return out[i].Name < out[j].Name
+	})
 	return out
 }
 

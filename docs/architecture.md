@@ -752,9 +752,10 @@ Built on 2026-11-22 to the design in `docs/design.md`, "Participants".
 - **The poll** (`internal/tui/participants.go`). `pollOpts.people`, set by `peopleOnShow`
   (a participant selected, the divider within the sidebar's window, or inside tmux, for
   the glance), makes `pollCmd`
-  call `peopleOf`, which reads each folder and turns stamps into age strings at
-  `time.Now()`; `pollMsg.people` carries the finished rows, and `applyPoll` keeps the
-  selection by folder (`Model.person`).
+  call `peopleOf`, which reads each folder, turns stamps into age strings at
+  `time.Now()` and sorts those with a live watch first, then by name;
+  `pollMsg.people` carries the finished rows, and `applyPoll` keeps the selection by
+  folder (`Model.person`).
 - **The sidebar** (moved there on 2026-11-23). `sidebar()`, the one projection that
   drawing, `settle`, the arrows and the mouse share, appends a `divider` row and one
   `person` row per participant after the rooms whenever there is a walk; a moot with no

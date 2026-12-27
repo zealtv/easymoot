@@ -221,8 +221,11 @@ show who is about and what each says it is doing. The third slice of the build a
 3. **In the sidebar, below the rooms** (Bob, 2026-11-23, after his trial: "i'd like the
    participants to be in the sidebar on the left, with a divider between them and the
    rooms"). A `Participants <n>` rule divides them from the rooms; each row is the mark
-   and the name, sorted by name. No unread dot on a row (Bob's pick, 2026-11-22). The
-   sidebar has no room for the status, so **selecting a participant shows its strip in
+   and the name. Those with a live watch come first (Bob, 2026-11-27: "i'd like watching
+   particpants sorted above non-watching participants"), a paused watch among them, by
+   name within each group; `(you)` sorts like any other. A row moves when its watch starts
+   or stops, and the selection stays on its folder. No unread dot on a
+   row (Bob's pick, 2026-11-22). The sidebar has no room for the status, so **selecting a participant shows its strip in
    the right pane** in place of the posts: one header line,
    `<mark> <name> · said <age> ago · <folder>`, then its status; the header counts the
    participants and the watching. That replaced the full-width Participants view of
